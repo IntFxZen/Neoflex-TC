@@ -1,2 +1,10 @@
-# Neoflex-TC
-Autonomous multi-agent system for E2E functional testing of mobile applications using Accessibility Tree parsing, LangGraph orchestration, MCP device execution, and RAG-as-a-Tool.
+# Autonomous Mobile QA Agent
+
+Автономная мультиагентная система для сквозного (E2E) функционального тестирования мобильных приложений.
+
+## Основные возможности
+- **Оркестрация сценариев (LangGraph):** декомпозиция тест-кейсов, маршрутизация шагов и контроль прогресса выполнения.
+- **Анализ UI-дерева:** парсинг Accessibility Tree мобильного экрана для семантического поиска элементов без хрупких XPath-селекторов.
+- **RAG-as-a-Tool:** обращение к базе знаний с требованиями и спецификациями при проверке бизнес-логики.
+- **Исполнение действий (MCP):** взаимодействие с Android-устройством/эмулятором через Model Context Protocol (ADB / UIAutomator).
+- **Верификация и отчетность:** автоматическая проверка достижения целевого состояния (`PASS` / `FAIL`) и генерация отчета о дефектах.
