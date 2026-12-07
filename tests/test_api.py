@@ -41,8 +41,14 @@ def test_generate_returns_validated_test_case(monkeypatch):
     assert create.await_args.kwargs["model"] == "qwen2.5:7b"
     assert create.await_args.kwargs["response_format"]["type"] == "json_schema"
     system_prompt = create.await_args.kwargs["messages"][0]["content"]
-    assert "на русском языке" in system_prompt
-    assert "не подменяй запрос общим тестом" in system_prompt
+    assert all(
+        f"<{section}>" in system_prompt and f"</{section}>" in system_prompt
+        for section in ("role", "task", "context", "requirements", "response_format")
+    )
+    assert "Декомпозируй сценарий" in system_prompt
+    assert "Не выдумывай" in system_prompt
+    user_message = json.loads(create.await_args.kwargs["messages"][1]["content"])
+    assert user_message == {"scenario": "Оформи заказ"}
 
 
 def test_generate_rejects_temperature_out_of_range():
@@ -65,6 +71,30 @@ def test_generate_rejects_response_that_does_not_match_schema(monkeypatch):
     monkeypatch.setattr(client.chat.completions, "create", create)
 
     response = TestClient(app).post("/generate", json={"task": "Оформи заказ"})
+
+    assert response.status_code == 502
+    assert "не соответствующий схеме" in response.json()["detail"]
+
+
+def test_generate_rejects_empty_step_result(monkeypatch):
+    generated = {
+        "title": "Проверка входа",
+        "preconditions": [],
+        "steps": [{"action": "Нажать кнопку входа", "expected": ""}],
+        "expected_result": "Появляется сообщение об ошибке",
+    }
+    create = AsyncMock(
+        return_value=SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=json.dumps(generated))
+                )
+            ]
+        )
+    )
+    monkeypatch.setattr(client.chat.completions, "create", create)
+
+    response = TestClient(app).post("/generate", json={"task": "Проверь вход"})
 
     assert response.status_code == 502
     assert "не соответствующий схеме" in response.json()["detail"]
