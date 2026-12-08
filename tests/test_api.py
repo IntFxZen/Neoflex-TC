@@ -2,9 +2,11 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app, client
+from app.retriever import BM25Retriever, DocumentChunk, load_knowledge_chunks
 
 
 def test_generate_returns_validated_test_case(monkeypatch):
@@ -61,7 +63,113 @@ def test_generate_returns_validated_test_case(monkeypatch):
     assert "Не выдумывай" in system_prompt
     assert "каждому requirement соответствует ровно одна запись" in system_prompt
     user_message = json.loads(create.await_args.kwargs["messages"][1]["content"])
-    assert user_message == {"scenario": "Оформи заказ"}
+    assert user_message == {"scenario": "Оформи заказ", "retrieved_context": []}
+
+
+def test_bm25_retrieves_relevant_documents_in_rank_order():
+    retriever = BM25Retriever(
+        [
+            DocumentChunk("Оплата заказа картой", "payment.md"),
+            DocumentChunk("Настройка профиля пользователя", "profile.md"),
+            DocumentChunk("Ошибка оплаты картой при потере сети", "network.md"),
+        ]
+    )
+
+    results = retriever.retrieve("ошибка оплаты картой", top_k=2)
+
+    assert [result.document.source for result in results] == [
+        "network.md",
+        "payment.md",
+    ]
+    assert results[0].score > results[1].score
+
+
+def test_bm25_returns_no_matches_for_unrelated_query():
+    retriever = BM25Retriever([DocumentChunk("Настройка профиля", "profile.md")])
+
+    assert retriever.retrieve("оплата заказа") == []
+
+
+def test_load_knowledge_chunks_reads_text_and_markdown(tmp_path):
+    (tmp_path / "requirements.md").write_text(
+        "# Оплата\n\nПокупка подтверждается после оплаты.", encoding="utf-8"
+    )
+    (tmp_path / "notes.txt").write_text("Ошибка сети при оплате.", encoding="utf-8")
+    (tmp_path / "ignored.json").write_text("не индексировать", encoding="utf-8")
+
+    chunks = load_knowledge_chunks(tmp_path)
+
+    assert [(chunk.source, chunk.text) for chunk in chunks] == [
+        ("notes.txt", "Ошибка сети при оплате."),
+        ("requirements.md", "# Оплата\n\nПокупка подтверждается после оплаты."),
+    ]
+
+
+def test_generate_includes_retrieved_context(monkeypatch, tmp_path):
+    (tmp_path / "payment.md").write_text(
+        "При потере сети во время оплаты заказ не подтверждается.", encoding="utf-8"
+    )
+    monkeypatch.setattr("app.main.KNOWLEDGE_DIR", tmp_path)
+    generated = {
+        "scenario_summary": "Проверка оплаты при потере сети",
+        "requirements": ["Заказ не подтверждается при потере сети"],
+        "title": "Потеря сети во время оплаты",
+        "preconditions": [],
+        "steps": [
+            {
+                "action": "Начать оплату и отключить сеть",
+                "expected": "Заказ не подтверждён",
+            }
+        ],
+        "requirement_coverage": [
+            {
+                "requirement": "Заказ не подтверждается при потере сети",
+                "step_numbers": [1],
+            }
+        ],
+        "expected_result": "Заказ не подтверждён",
+    }
+    create = AsyncMock(
+        return_value=SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=json.dumps(generated))
+                )
+            ]
+        )
+    )
+    monkeypatch.setattr(client.chat.completions, "create", create)
+
+    response = TestClient(app).post(
+        "/generate",
+        json={"task": "Проверь оплату при потере сети"},
+    )
+
+    assert response.status_code == 200
+    user_message = json.loads(create.await_args.kwargs["messages"][1]["content"])
+    assert user_message == {
+        "scenario": "Проверь оплату при потере сети",
+        "retrieved_context": [
+            {
+                "source": "payment.md",
+                "text": "При потере сети во время оплаты заказ не подтверждается.",
+            }
+        ],
+    }
+
+
+def test_generate_reports_knowledge_read_errors(monkeypatch, tmp_path):
+    knowledge_file = tmp_path / "not-a-directory"
+    knowledge_file.write_text("invalid corpus path", encoding="utf-8")
+    monkeypatch.setattr("app.main.KNOWLEDGE_DIR", knowledge_file)
+    create = AsyncMock()
+    monkeypatch.setattr(client.chat.completions, "create", create)
+
+    response = TestClient(app).post("/generate", json={"task": "Проверь оплату"})
+
+    assert response.status_code == 500
+    assert "Не удалось прочитать базу знаний" in response.json()["detail"]
+    create.assert_not_awaited()
 
 
 def test_generate_rejects_temperature_out_of_range():
@@ -71,6 +179,13 @@ def test_generate_rejects_temperature_out_of_range():
     )
 
     assert response.status_code == 422
+
+
+def test_bm25_rejects_invalid_top_k():
+    retriever = BM25Retriever([])
+
+    with pytest.raises(ValueError, match="top_k must be greater than zero"):
+        retriever.retrieve("оплата", top_k=0)
 
 
 def test_generate_rejects_response_that_does_not_match_schema(monkeypatch):
