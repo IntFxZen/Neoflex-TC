@@ -9,7 +9,7 @@ from app.main import app, client
 from app.retriever import BM25Retriever, DocumentChunk, load_knowledge_chunks
 
 
-def test_generate_returns_validated_test_case(monkeypatch):
+def test_generate_returns_validated_test_case(monkeypatch, tmp_path):
     generated = {
         "scenario_summary": "Авторизованный пользователь оформляет заказ",
         "requirements": ["Оформить заказ"],
@@ -36,6 +36,7 @@ def test_generate_returns_validated_test_case(monkeypatch):
         )
     )
     monkeypatch.setattr(client.chat.completions, "create", create)
+    monkeypatch.setattr("app.main.KNOWLEDGE_DIR", tmp_path)
 
     response = TestClient(app).post(
         "/generate",
