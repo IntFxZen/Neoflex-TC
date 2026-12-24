@@ -21,3 +21,8 @@ htmlcov/
 # Build artifacts
 build/
 dist/
+
+# Local reports, benchmark output, and temporary files
+/results/
+/docs/
+/tmp/

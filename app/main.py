@@ -7,6 +7,12 @@ from openai import APIError, AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from fastapi.responses import JSONResponse
 
+from app.agent import (
+    ToolAgentError,
+    ToolAgentRequest,
+    ToolAgentResponse,
+    run_tool_agent,
+)
 from app.retriever import BM25Retriever, load_knowledge_chunks
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
@@ -199,3 +205,21 @@ async def generate_test_case(request: GenerateRequest) -> GeneratedTestCase:
             status_code=502,
             detail="Ollama вернула ответ, не соответствующий схеме тест-кейса",
         ) from exc
+
+
+@app.post("/agent/run", response_model=ToolAgentResponse)
+async def run_agent(request: ToolAgentRequest) -> ToolAgentResponse:
+    try:
+        return await run_tool_agent(
+            request,
+            client=client,
+            model=OLLAMA_MODEL,
+            knowledge_dir=KNOWLEDGE_DIR,
+        )
+    except APIError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Ошибка при обращении к Ollama: {exc.message}",
+        ) from exc
+    except ToolAgentError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
