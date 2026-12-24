@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "description": "Учебный синтетический корпус интернет-магазина для воспроизводимой проверки лексического поиска. Не является спецификацией реального продукта.",
+  "queries": [
+    {
+      "id": "payment-network-status",
+      "query": "Что происходит с заказом, если сеть пропадает во время оплаты?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "payment.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "payment-network-message",
+      "query": "Покажет ли приложение ошибку сети при потере соединения на этапе оплаты?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "payment.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "payment-pending-status",
+      "query": "Какой статус остается у заказа после сбоя сети при оплате?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "payment.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "payment-retry-duplicate",
+      "query": "При повторной попытке оплаты не должен появиться второй заказ.",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "idempotency.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "payment-retry-id",
+      "query": "Какой идентификатор используется при повторной отправке оплаты?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "idempotency.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "promo-invalid",
+      "query": "Что будет, если применить недействительный промокод?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "promo.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "promo-expired",
+      "query": "Изменится ли сумма заказа при использовании истекшего промокода?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "promo.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "promo-active",
+      "query": "Как применение активного промокода влияет на итоговую стоимость?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "promo.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "login-wrong-password",
+      "query": "Какое сообщение появляется при входе с неверным паролем?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "login.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "login-invalid-credentials",
+      "query": "Что показывает экран, если зарегистрированный email введен с неправильным паролем?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "login.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "cart-empty-checkout",
+      "query": "Можно ли оформить заказ после удаления последнего товара из корзины?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "cart.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "cart-zero-total",
+      "query": "Какая итоговая сумма остается в пустой корзине?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "cart.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "catalog-add-item",
+      "query": "Что происходит со счетчиком после добавления товара в корзину?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "catalog.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "catalog-item-visible",
+      "query": "Где отображается выбранный товар после добавления?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "catalog.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "password-reset-email",
+      "query": "Как пользователь может сбросить пароль через email?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "password_reset.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "profile-phone",
+      "query": "Можно ли изменить номер телефона в настройках профиля?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "profile.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "notifications-disable",
+      "query": "Сохраняется ли настройка отключения push-уведомлений после перезапуска?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "notifications.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "returns-window",
+      "query": "В какой ситуации доступен запрос на возврат товара?",
+      "answerable": true,
+      "relevant_chunks": [
+        {
+          "id": "returns.md#1",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "id": "unanswerable-gyroscope",
+      "query": "Поддерживает ли продукт гироскопическую калибровку?",
+      "answerable": false,
+      "relevant_chunks": []
+    }
+  ]
+}
