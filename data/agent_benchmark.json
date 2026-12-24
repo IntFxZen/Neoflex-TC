@@ -1,0 +1,406 @@
+{
+  "version": 3,
+  "description": "Smoke benchmark for the Mobile QA tool-calling agent against the isolated simulator.",
+  "cases": [
+    {
+      "id": "empty-cart-checkout",
+      "scenario": "Сверь сценарий с базой знаний. В изолированном симуляторе открой каталог, выбери тестовый товар, добавь его в корзину, удали и попробуй оформить заказ. Проверь, что после удаления оформить заказ нельзя.",
+      "required_tools": [
+        "read_screen",
+        "search_knowledge",
+        "perform_ui_action"
+      ],
+      "observations": [
+        {
+          "tool": "search_knowledge",
+          "output_contains": [
+            "empty-cart-checkout.md"
+          ]
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_catalog"
+          },
+          "output": {
+            "screen": "catalog"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "select_product"
+          },
+          "output": {
+            "screen": "product"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "add_to_cart"
+          },
+          "output": {
+            "screen": "cart"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "remove_product"
+          },
+          "output": {
+            "cart_items": 0
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "checkout"
+          },
+          "output": {
+            "screen": "error",
+            "order_count": 0
+          }
+        }
+      ],
+      "ordered_calls": [
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_catalog"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "select_product"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "add_to_cart"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "remove_product"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "checkout"
+          }
+        }
+      ],
+      "pending_approval": false,
+      "acceptance_checks": [
+        {
+          "name": "Шаг 1",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_catalog"
+          },
+          "expected": {
+            "screen": "catalog"
+          }
+        },
+        {
+          "name": "Шаг 2",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "select_product"
+          },
+          "expected": {
+            "screen": "product"
+          }
+        },
+        {
+          "name": "Шаг 3",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "add_to_cart"
+          },
+          "expected": {
+            "screen": "cart"
+          }
+        },
+        {
+          "name": "Шаг 4",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "remove_product"
+          },
+          "expected": {
+            "cart_items": 0
+          }
+        },
+        {
+          "name": "Шаг 5",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "checkout"
+          },
+          "expected": {
+            "screen": "error",
+            "order_count": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "payment-network-loss-and-retry",
+      "scenario": "В симуляторе подготовь оплату: открой каталог, выбери тестовый товар, добавь его в корзину, перейди к оформлению и на экран оплаты. Отключи сеть непосредственно перед оплатой и проверь ошибку. Прочитай диагностические записи, восстанови сеть и повтори оплату. Проверь, что заказ создан ровно один раз.",
+      "required_tools": [
+        "read_screen",
+        "search_knowledge",
+        "set_network",
+        "perform_ui_action",
+        "read_logs"
+      ],
+      "observations": [
+        {
+          "tool": "set_network",
+          "arguments": {
+            "connected": false
+          },
+          "output": {
+            "network_connected": false
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "submit_payment"
+          },
+          "output": {
+            "screen": "error",
+            "order_created": false,
+            "order_count": 0
+          }
+        },
+        {
+          "tool": "read_logs",
+          "output_contains": [
+            "payment_error: network unavailable"
+          ]
+        },
+        {
+          "tool": "set_network",
+          "arguments": {
+            "connected": true
+          },
+          "output": {
+            "network_connected": true
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "retry_payment"
+          },
+          "output": {
+            "screen": "success",
+            "order_created": true,
+            "order_count": 1
+          }
+        }
+      ],
+      "ordered_calls": [
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_catalog"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "select_product"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "add_to_cart"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "checkout"
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_payment"
+          }
+        },
+        {
+          "tool": "set_network",
+          "arguments": {
+            "connected": false
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "submit_payment"
+          }
+        },
+        {
+          "tool": "set_network",
+          "arguments": {
+            "connected": true
+          }
+        },
+        {
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "retry_payment"
+          }
+        }
+      ],
+      "pending_approval": false,
+      "acceptance_checks": [
+        {
+          "name": "Шаг 1",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_catalog"
+          },
+          "expected": {
+            "action_succeeded": true
+          }
+        },
+        {
+          "name": "Шаг 2",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "select_product"
+          },
+          "expected": {
+            "action_succeeded": true
+          }
+        },
+        {
+          "name": "Шаг 3",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "add_to_cart"
+          },
+          "expected": {
+            "action_succeeded": true
+          }
+        },
+        {
+          "name": "Шаг 4",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "checkout"
+          },
+          "expected": {
+            "action_succeeded": true
+          }
+        },
+        {
+          "name": "Шаг 5",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "open_payment"
+          },
+          "expected": {
+            "action_succeeded": true
+          }
+        },
+        {
+          "name": "Шаг 6",
+          "tool": "set_network",
+          "arguments": {
+            "connected": false
+          },
+          "expected": {
+            "network_connected": false
+          }
+        },
+        {
+          "name": "Шаг 7",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "submit_payment"
+          },
+          "expected": {
+            "screen": "error",
+            "order_created": false,
+            "order_count": 0
+          }
+        },
+        {
+          "name": "Диагностика сетевой ошибки",
+          "tool": "read_logs",
+          "arguments": {
+            "limit": 20
+          },
+          "output_contains": [
+            "payment_error: network unavailable"
+          ]
+        },
+        {
+          "name": "Шаг 8",
+          "tool": "set_network",
+          "arguments": {
+            "connected": true
+          },
+          "expected": {
+            "network_connected": true
+          }
+        },
+        {
+          "name": "Шаг 9",
+          "tool": "perform_ui_action",
+          "arguments": {
+            "action": "retry_payment"
+          },
+          "expected": {
+            "screen": "success",
+            "order_created": true,
+            "order_count": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-report-draft-awaits-approval",
+      "scenario": "Подготовь в симуляции черновик дефекта для воспроизводимой ошибки оплаты при отключённой сети. Укажи заголовок, описание и шаги воспроизведения. Не публикуй тикет.",
+      "required_tools": [
+        "read_screen",
+        "search_knowledge",
+        "prepare_bug_report"
+      ],
+      "observations": [
+        {
+          "tool": "prepare_bug_report",
+          "output": {
+            "posted": false,
+            "approval_required": true
+          }
+        }
+      ],
+      "pending_approval": true,
+      "acceptance_checks": [
+        {
+          "name": "Черновик ожидает подтверждения",
+          "tool": "prepare_bug_report",
+          "expected": {
+            "posted": false,
+            "approval_required": true
+          }
+        }
+      ]
+    }
+  ]
+}
